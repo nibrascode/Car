@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidRecordType(t) {
+      return t in [
+        'schedule',
+        'maintenance',
+        'fuel',
+        'expense',
+        'repair',
+        'tire',
+        'document',
+        'reminder',
+        'trip',
+        'checklist',
+        'incident',
+        'parking',
+        'ev_charging',
+        'seasonal_prep',
+        'budget',
+        'workshop',
+        'part_warranty',
+        'fine_claim',
+        'inspection_report',
+        'vehicle_spec'
+      ];
+    }
+
+    function isValidUserSyncProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 150 &&
+        data.deviceName is string && data.deviceName.size() <= 120 &&
+        data.vehicleCount is int && data.vehicleCount >= 0 && data.vehicleCount <= 500 &&
+        data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 50000 &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncedVehicle(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.localVehicleId is int && data.localVehicleId >= 0 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 100 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.modelYear is int && data.modelYear >= 1900 && data.modelYear <= 2100 &&
+        (!('assemblyCountry' in data) || (data.assemblyCountry is string && data.assemblyCountry.size() <= 80)) &&
+        (!('trim' in data) || (data.trim is string && data.trim.size() <= 100)) &&
+        (!('vin' in data) || (data.vin is string && data.vin.size() <= 64)) &&
+        data.registrationPlate is string && data.registrationPlate.size() >= 1 && data.registrationPlate.size() <= 40 &&
+        (!('engineType' in data) || (data.engineType is string && data.engineType.size() <= 100)) &&
+        (!('engineCapacityCc' in data) || (data.engineCapacityCc is int && data.engineCapacityCc >= 0 && data.engineCapacityCc <= 25000)) &&
+        data.fuelType is string && data.fuelType.size() >= 1 && data.fuelType.size() <= 40 &&
+        data.transmission is string && data.transmission.size() >= 1 && data.transmission.size() <= 40 &&
+        data.currentOdometerKm is int && data.currentOdometerKm >= 0 && data.currentOdometerKm <= 10000000 &&
+        data.odometerUpdatedAt is int && data.odometerUpdatedAt >= 0 &&
+        (!('purchaseDateMillis' in data) || data.purchaseDateMillis is int) &&
+        (!('purchasePrice' in data) || (data.purchasePrice is number && data.purchasePrice >= 0)) &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+        data.archived is bool &&
+        data.primaryVehicle is bool &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncedRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.vehicleSyncId) &&
+        data.recordType is string && isValidRecordType(data.recordType) &&
+        data.title is string && data.title.size() <= 200 &&
+        data.timestampMillis is int && data.timestampMillis >= 0 &&
+        data.payload is map && data.payload.size() <= 32 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'email', 'displayName', 'deviceName',
+          'vehicleCount', 'recordCount', 'schemaVersion',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'email', 'displayName', 'deviceName',
+          'vehicleCount', 'recordCount', 'schemaVersion',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserSyncProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSyncProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'deviceName',
+          'vehicleCount', 'recordCount', 'schemaVersion', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /synced_vehicles/{vehicleSyncId} {
+        allow get: if isOwner(userId) && isValidId(vehicleSyncId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(vehicleSyncId) &&
+          incoming().keys().hasAll([
+            'userId', 'localVehicleId', 'manufacturer', 'model', 'modelYear',
+            'registrationPlate', 'fuelType', 'transmission',
+            'currentOdometerKm', 'odometerUpdatedAt', 'currency',
+            'archived', 'primaryVehicle', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'localVehicleId', 'manufacturer', 'model', 'modelYear',
+            'assemblyCountry', 'trim', 'vin', 'registrationPlate', 'engineType', 'engineCapacityCc',
+            'fuelType', 'transmission', 'currentOdometerKm', 'odometerUpdatedAt',
+            'purchaseDateMillis', 'purchasePrice', 'currency',
+            'archived', 'primaryVehicle', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSyncedVehicle(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(vehicleSyncId) &&
+          isValidSyncedVehicle(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'localVehicleId', 'manufacturer', 'model', 'modelYear',
+            'assemblyCountry', 'trim', 'vin', 'registrationPlate', 'engineType', 'engineCapacityCc',
+            'fuelType', 'transmission', 'currentOdometerKm', 'odometerUpdatedAt',
+            'purchaseDateMillis', 'purchasePrice', 'currency',
+            'archived', 'primaryVehicle', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(vehicleSyncId);
+      }
+
+      match /synced_records/{recordSyncId} {
+        allow get: if isOwner(userId) && isValidId(recordSyncId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(recordSyncId) &&
+          incoming().keys().hasAll([
+            'userId', 'vehicleSyncId', 'recordType', 'title',
+            'timestampMillis', 'payload', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'vehicleSyncId', 'recordType', 'title',
+            'timestampMillis', 'payload', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSyncedRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(recordSyncId) &&
+          isValidSyncedRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'vehicleSyncId', 'recordType', 'title',
+            'timestampMillis', 'payload', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(recordSyncId);
+      }
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 16 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isValidSharedGarage(data) {
+      return data.ownerId is string && isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        (!('primaryVehicleSummary' in data) || (data.primaryVehicleSummary is string && data.primaryVehicleSummary.size() <= 150)) &&
+        isValidInviteCode(data.inviteCode) &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 10 &&
+        data.ownerId in data.memberUids &&
+        data.memberNames is map && data.memberNames.size() >= 1 && data.memberNames.size() <= 10 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedLog(data, garageId) {
+      return data.garageId is string && data.garageId == garageId &&
+        data.authorId is string && isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 10 &&
+        data.category in ['fuel', 'maintenance', 'repair', 'trip', 'expense', 'note'] &&
+        (!('vehicleLabel' in data) || (data.vehicleLabel is string && data.vehicleLabel.size() <= 120)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        (!('odometerKm' in data) || (data.odometerKm is int && data.odometerKm >= 0 && data.odometerKm <= 10000000)) &&
+        (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 10000000)) &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /garage_invites/{inviteCode} {
+      allow get: if isSignedIn() && isValidInviteCode(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidInviteCode(inviteCode) &&
+        incoming().keys().hasAll(['garageId', 'ownerId', 'garageName', 'createdAt']) &&
+        incoming().keys().hasOnly(['garageId', 'ownerId', 'garageName', 'createdAt']) &&
+        isValidId(incoming().garageId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().garageName is string && incoming().garageName.size() >= 1 && incoming().garageName.size() <= 100 &&
+        isValidTimestamp(incoming().createdAt) &&
+        getAfter(/databases/$(database)/documents/shared_garages/$(incoming().garageId)).data.ownerId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/shared_garages/$(incoming().garageId)).data.inviteCode == inviteCode;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidInviteCode(inviteCode) && request.auth.uid == existing().ownerId;
+    }
+
+    match /shared_garages/{garageId} {
+      allow get: if isSignedIn() && isValidId(garageId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(garageId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'name', 'inviteCode', 'memberUids', 'memberNames', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'name', 'primaryVehicleSummary', 'inviteCode',
+          'memberUids', 'memberNames', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid &&
+        incoming().memberNames.keys().hasOnly([request.auth.uid]) &&
+        isValidSharedGarage(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(garageId) &&
+        isValidSharedGarage(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            request.auth.uid == existing().ownerId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'primaryVehicleSummary', 'memberUids', 'memberNames', 'updatedAt'
+            ])
+          ) ||
+          (
+            !(request.auth.uid in existing().memberUids) &&
+            existing().memberUids.size() < 10 &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberNames.diff(existing().memberNames).affectedKeys().hasOnly([request.auth.uid]) &&
+            exists(/databases/$(database)/documents/garage_invites/$(existing().inviteCode)) &&
+            get(/databases/$(database)/documents/garage_invites/$(existing().inviteCode)).data.garageId == garageId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid in existing().memberUids &&
+            request.auth.uid != existing().ownerId &&
+            !(request.auth.uid in incoming().memberUids) &&
+            existing().memberUids.hasAll(incoming().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            incoming().memberNames.diff(existing().memberNames).affectedKeys().hasOnly([request.auth.uid]) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(garageId) && request.auth.uid == existing().ownerId;
+
+      match /shared_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(garageId) && isValidId(logId) &&
+          request.auth.uid in existing().memberUids &&
+          request.auth.uid in get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids;
+        allow list: if isSignedIn() && isValidId(garageId) &&
+          request.auth.uid in existing().memberUids &&
+          request.auth.uid in get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids;
+
+        allow create: if isSignedIn() &&
+          isValidId(garageId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll([
+            'garageId', 'authorId', 'authorName', 'memberUids',
+            'category', 'title', 'currency', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'garageId', 'authorId', 'authorName', 'memberUids',
+            'category', 'vehicleLabel', 'title', 'odometerKm',
+            'amount', 'currency', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().authorId == request.auth.uid &&
+          request.auth.uid in get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids &&
+          incoming().memberUids == get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids &&
+          isValidSharedLog(incoming(), garageId);
+
+        allow update: if isSignedIn() &&
+          isValidId(garageId) &&
+          isValidId(logId) &&
+          isValidSharedLog(incoming(), garageId) &&
+          incoming().garageId == existing().garageId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (
+              request.auth.uid == existing().authorId &&
+              request.auth.uid in get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids &&
+              incoming().memberUids == existing().memberUids &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'authorName', 'category', 'vehicleLabel', 'title',
+                'odometerKm', 'amount', 'currency', 'notes', 'updatedAt'
+              ])
+            ) ||
+            (
+              request.auth.uid in get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids &&
+              incoming().memberUids == get(/databases/$(database)/documents/shared_garages/$(garageId)).data.memberUids &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isSignedIn() &&
+          isValidId(garageId) &&
+          isValidId(logId) &&
+          (
+            request.auth.uid == existing().authorId ||
+            request.auth.uid == get(/databases/$(database)/documents/shared_garages/$(garageId)).data.ownerId
+          );
+      }
+    }
+  }
+}

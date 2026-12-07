@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CarCare</string>
+    <string name="widget_description">Active vehicle odometer, health status, and quick fuel log</string>
+</resources>

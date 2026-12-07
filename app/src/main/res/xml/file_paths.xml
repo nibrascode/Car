@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="scanner_cache" path="scanner/" />
+    <files-path name="vehicle_images" path="vehicle_images/" />
+    <files-path name="incident_images" path="incident_images/" />
+</paths>

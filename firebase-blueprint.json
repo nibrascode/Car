@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "UserSyncProfile": {
+      "title": "UserSyncProfile",
+      "description": "Cloud sync metadata for an authenticated user's CarCare backup.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Signed-in user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Signed-in user display name."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Last syncing Android device label."
+        },
+        "vehicleCount": {
+          "type": "integer",
+          "description": "Number of synced vehicles."
+        },
+        "recordCount": {
+          "type": "integer",
+          "description": "Number of synced records across all vehicles."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Cloud sync schema version."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last sync server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "deviceName",
+        "vehicleCount",
+        "recordCount",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedVehicle": {
+      "title": "SyncedVehicle",
+      "description": "Synced vehicle profile document owned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "localVehicleId": {
+          "type": "integer",
+          "description": "Origin device Room vehicle ID."
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "modelYear": {
+          "type": "integer"
+        },
+        "assemblyCountry": {
+          "type": "string"
+        },
+        "trim": {
+          "type": "string"
+        },
+        "vin": {
+          "type": "string"
+        },
+        "registrationPlate": {
+          "type": "string"
+        },
+        "engineType": {
+          "type": "string"
+        },
+        "engineCapacityCc": {
+          "type": "integer"
+        },
+        "fuelType": {
+          "type": "string"
+        },
+        "transmission": {
+          "type": "string"
+        },
+        "currentOdometerKm": {
+          "type": "integer"
+        },
+        "odometerUpdatedAt": {
+          "type": "integer"
+        },
+        "purchaseDateMillis": {
+          "type": "integer"
+        },
+        "purchasePrice": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "primaryVehicle": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "localVehicleId",
+        "manufacturer",
+        "model",
+        "modelYear",
+        "registrationPlate",
+        "fuelType",
+        "transmission",
+        "currentOdometerKm",
+        "odometerUpdatedAt",
+        "currency",
+        "archived",
+        "primaryVehicle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedRecord": {
+      "title": "SyncedRecord",
+      "description": "Synced automotive record (fuel, maintenance, repair, tire, expense, reminder, document, trip, EV, budget, etc.) using native Firestore map payload.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "vehicleSyncId": {
+          "type": "string",
+          "description": "Synced vehicle document ID or 'global' for cross-vehicle records."
+        },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "schedule",
+            "maintenance",
+            "fuel",
+            "expense",
+            "repair",
+            "tire",
+            "document",
+            "reminder",
+            "trip",
+            "checklist",
+            "incident",
+            "parking",
+            "ev_charging",
+            "seasonal_prep",
+            "budget",
+            "workshop",
+            "part_warranty",
+            "fine_claim",
+            "inspection_report",
+            "vehicle_spec"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "timestampMillis": {
+          "type": "integer"
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native typed map of scalar record fields."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "vehicleSyncId",
+        "recordType",
+        "title",
+        "timestampMillis",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedGarage": {
+      "title": "SharedGarage",
+      "description": "Multi-driver shared family garage with member UIDs and invite code.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "primaryVehicleSummary": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "memberUids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "memberNames": {
+          "type": "object"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "inviteCode",
+        "memberUids",
+        "memberNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GarageInvite": {
+      "title": "GarageInvite",
+      "description": "Invite code lookup document pointing to a shared garage without exposing PII.",
+      "type": "object",
+      "properties": {
+        "garageId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "garageName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "garageId",
+        "ownerId",
+        "garageName",
+        "createdAt"
+      ]
+    },
+    "SharedLog": {
+      "title": "SharedLog",
+      "description": "Collaborative vehicle activity log posted inside a shared garage.",
+      "type": "object",
+      "properties": {
+        "garageId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "memberUids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "category": {
+          "type": "string",
+          "enum": ["fuel", "maintenance", "repair", "trip", "expense", "note"]
+        },
+        "vehicleLabel": { "type": "string" },
+        "title": { "type": "string" },
+        "odometerKm": { "type": "integer" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "garageId",
+        "authorId",
+        "authorName",
+        "memberUids",
+        "category",
+        "title",
+        "currency",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSyncProfile"
+      },
+      "description": "Authenticated user's CarCare cloud sync profile and summary metadata."
+    },
+    "/users/{userId}/synced_vehicles/{vehicleSyncId}": {
+      "schema": {
+        "$ref": "#/entities/SyncedVehicle"
+      },
+      "description": "User's synced garage vehicles."
+    },
+    "/users/{userId}/synced_records/{recordSyncId}": {
+      "schema": {
+        "$ref": "#/entities/SyncedRecord"
+      },
+      "description": "User's synced automotive logbook, maintenance, fuel, repair, tire, document, reminder, trip, EV, budget, workshop, warranty, and fine records."
+    },
+    "/shared_garages/{garageId}": {
+      "schema": {
+        "$ref": "#/entities/SharedGarage"
+      },
+      "description": "Collaborative multi-driver shared garage accessible to listed members."
+    },
+    "/garage_invites/{inviteCode}": {
+      "schema": {
+        "$ref": "#/entities/GarageInvite"
+      },
+      "description": "Single-document lookup for joining a shared garage by secret invite code."
+    },
+    "/shared_garages/{garageId}/shared_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/SharedLog"
+      },
+      "description": "Shared activity logs within a collaborative garage."
+    }
+  }
+}
