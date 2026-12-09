@@ -1,4 +1,37 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
+
+data class ReleaseKeystoreConfig(
+  val storeFile: String,
+  val storePassword: String,
+  val keyAlias: String,
+  val keyPassword: String,
+)
+
+/**
+ * Reads release signing settings from `keystore.properties` (root project) or from the
+ * ARABA_KEYSTORE_FILE / ARABA_KEYSTORE_PASSWORD / ARABA_KEY_ALIAS / ARABA_KEY_PASSWORD
+ * environment variables. Returns null when nothing is configured.
+ */
+fun loadReleaseKeystoreConfig(): ReleaseKeystoreConfig? {
+  val props = Properties()
+  val propsFile = rootProject.file("keystore.properties")
+  if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
+  fun value(prop: String, env: String): String? =
+    props.getProperty(prop)?.takeIf { it.isNotBlank() } ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+  val store = value("storeFile", "ARABA_KEYSTORE_FILE") ?: return null
+  val storeFile = rootProject.file(store)
+  if (!storeFile.exists()) {
+    logger.warn("Release keystore '$store' not found - release build will be unsigned.")
+    return null
+  }
+  return ReleaseKeystoreConfig(
+    storeFile = storeFile.absolutePath,
+    storePassword = value("storePassword", "ARABA_KEYSTORE_PASSWORD") ?: return null,
+    keyAlias = value("keyAlias", "ARABA_KEY_ALIAS") ?: "upload",
+    keyPassword = value("keyPassword", "ARABA_KEY_PASSWORD") ?: return null,
+  )
+}
 
 plugins {
   alias(libs.plugins.android.application)
@@ -24,26 +57,29 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+  // Release signing is optional. Provide either a keystore.properties file in the project root
+  // (see keystore.properties.example) or the ARABA_* environment variables. When neither is
+  // present, release builds are produced unsigned (sign them later with apksigner / Play App Signing).
+  val releaseKeystore = loadReleaseKeystoreConfig()
+  if (releaseKeystore != null) {
+    signingConfigs {
+      create("release") {
+        storeFile = file(releaseKeystore.storeFile)
+        storePassword = releaseKeystore.storePassword
+        keyAlias = releaseKeystore.keyAlias
+        keyPassword = releaseKeystore.keyPassword
+      }
     }
   }
 
   buildTypes {
     release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
+      if (releaseKeystore != null) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
   compileOptions {
