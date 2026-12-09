@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
-    <string name="firestore_database_id" translatable="false">ai-studio-android-carcares-c997156e-887e-403b-b75f-e4290cd24790</string>
+    <string name="firestore_database_id" translatable="false">(default)</string>
     <string name="recaptcha_site_key" translatable="false">6LeFlz4uAAAAACR-0gU06ilZp4N0BTOdsPQm3A4S</string>
 </resources>

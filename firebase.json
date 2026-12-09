@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-carcares-c997156e-887e-403b-b75f-e4290cd24790",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],
