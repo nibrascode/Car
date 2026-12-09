@@ -64,6 +64,9 @@
             </intent-filter>
         </receiver>
 
+        <!-- Must stay exported: ACL_CONNECTED/DISCONNECTED are sent by the Bluetooth stack process,
+             not by this app. The receiver ignores everything except those two actions and only acts
+             when the user enabled the car-connect reminder and the device matches the saved car. -->
         <receiver
             android:name=".core.notifications.CarBluetoothTriggerReceiver"
             android:enabled="true"

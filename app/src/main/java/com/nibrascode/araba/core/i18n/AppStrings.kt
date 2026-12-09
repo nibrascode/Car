@@ -34,6 +34,8 @@ import com.nibrascode.araba.core.model.WorkshopSpecialty
 
 interface AppStrings {
   val appName: String
+  /** Privacy, data deletion and permission disclosure strings. */
+  val privacy: PrivacyStrings get() = PrivacyStringsEn
   val unitKm: String
   val unitMi: String
   val unitCc: String

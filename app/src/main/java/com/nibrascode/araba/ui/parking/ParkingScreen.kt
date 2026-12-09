@@ -1,5 +1,8 @@
 package com.nibrascode.araba.ui.parking
 
+import com.nibrascode.araba.core.designsystem.LOCATION_PERMISSIONS
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -95,6 +98,7 @@ fun ParkingScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
@@ -146,7 +150,7 @@ fun ParkingScreen(
         Manifest.permission.POST_NOTIFICATIONS,
       ) == PackageManager.PERMISSION_GRANTED
       if (!granted) {
-        notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        permissionDisclosure.request(PermissionPurpose.NOTIFICATIONS, Manifest.permission.POST_NOTIFICATIONS) { notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
       }
     }
   }
@@ -347,12 +351,12 @@ fun ParkingScreen(
                           if (uiState.hasLocationPermission) {
                             viewModel.captureCurrentGps()
                           } else {
-                            locationPermLauncher.launch(
+                            permissionDisclosure.request(PermissionPurpose.LOCATION, LOCATION_PERMISSIONS) { locationPermLauncher.launch(
                               arrayOf(
                                 Manifest.permission.ACCESS_COARSE_LOCATION,
                                 Manifest.permission.ACCESS_FINE_LOCATION,
                               ),
-                            )
+                            ) }
                           }
                         },
                         modifier = Modifier.minimumInteractiveComponentSize().testTag("parking_refresh_gps_btn"),
@@ -445,12 +449,12 @@ fun ParkingScreen(
                         }
                       }
                     } else {
-                      locationPermLauncher.launch(
+                      permissionDisclosure.request(PermissionPurpose.LOCATION, LOCATION_PERMISSIONS) { locationPermLauncher.launch(
                         arrayOf(
                           Manifest.permission.ACCESS_COARSE_LOCATION,
                           Manifest.permission.ACCESS_FINE_LOCATION,
                         ),
-                      )
+                      ) }
                     }
                   },
                   modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("parking_capture_gps_btn"),

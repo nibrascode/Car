@@ -1,5 +1,7 @@
 package com.nibrascode.araba.ui.carmode
 
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -84,6 +86,7 @@ fun CarModeScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   var ttsReady by remember { mutableStateOf(false) }
 
@@ -385,7 +388,7 @@ fun CarModeScreen(
                     if (trip.hasLocationPermission) {
                       viewModel.toggleLiveGpsTrip()
                     } else {
-                      locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                      permissionDisclosure.request(PermissionPurpose.LOCATION, Manifest.permission.ACCESS_FINE_LOCATION) { locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) }
                     }
                   },
                   colors = ButtonDefaults.outlinedButtonColors(contentColor = hudAccent),

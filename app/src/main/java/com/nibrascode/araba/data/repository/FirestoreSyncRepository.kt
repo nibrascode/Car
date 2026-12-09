@@ -153,9 +153,17 @@ class FirestoreSyncRepository @Inject constructor(
     emitAll(combinedFlow)
   }
 
-  suspend fun signInWithGoogle(context: Context): GoogleSignInOutcome {
+  /** Result of asking Credential Manager for a Google ID token. */
+  sealed interface GoogleIdTokenResult {
+    data class Token(val idToken: String) : GoogleIdTokenResult
+    data object Cancelled : GoogleIdTokenResult
+    data class Failure(val message: String) : GoogleIdTokenResult
+  }
+
+  /** Shows the Google account chooser and returns an ID token for Firebase Auth. */
+  suspend fun requestGoogleIdToken(context: Context): GoogleIdTokenResult {
     val activity = context as? Activity
-      ?: return GoogleSignInOutcome.Failure("Activity context is required for Google Sign-In.")
+      ?: return GoogleIdTokenResult.Failure("Activity context is required for Google Sign-In.")
     val clientId = try {
       val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
       if (resId != 0) context.getString(resId) else ""
@@ -163,36 +171,49 @@ class FirestoreSyncRepository @Inject constructor(
       ""
     }
     if (clientId.isBlank()) {
-      return GoogleSignInOutcome.Failure("Google Sign-In configuration missing.")
+      return GoogleIdTokenResult.Failure("Google Sign-In configuration missing.")
     }
     val credentialManager = CredentialManager.create(context)
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
       .addCredentialOption(signInOption)
       .build()
-
     return try {
       val cred = credentialManager.getCredential(activity, request).credential
       if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-        val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+        GoogleIdTokenResult.Token(GoogleIdTokenCredential.createFrom(cred.data).idToken)
+      } else {
+        GoogleIdTokenResult.Failure("Unexpected credential type.")
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: GetCredentialCancellationException) {
+      Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
+      GoogleIdTokenResult.Cancelled
+    } catch (e: Exception) {
+      Log.e("Auth", "Google Sign-In failed", e)
+      GoogleIdTokenResult.Failure(e.localizedMessage ?: "Google Sign-In failed")
+    }
+  }
+
+  suspend fun signInWithGoogle(context: Context): GoogleSignInOutcome {
+    return when (val token = requestGoogleIdToken(context)) {
+      GoogleIdTokenResult.Cancelled -> GoogleSignInOutcome.Cancelled
+      is GoogleIdTokenResult.Failure -> GoogleSignInOutcome.Failure(token.message)
+      is GoogleIdTokenResult.Token -> try {
+        val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(token.idToken, null)).await()
         val user = result.user
         if (user != null) {
           GoogleSignInOutcome.Success(user)
         } else {
           GoogleSignInOutcome.Failure("Google sign-in returned no user.")
         }
-      } else {
-        GoogleSignInOutcome.Failure("Unexpected credential type.")
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e("Auth", "Firebase sign-in failed", e)
+        GoogleSignInOutcome.Failure(e.localizedMessage ?: "Google Sign-In failed")
       }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: GetCredentialCancellationException) {
-      Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
-      GoogleSignInOutcome.Cancelled
-    } catch (e: Exception) {
-      Log.e("Auth", "Google Sign-In failed", e)
-      GoogleSignInOutcome.Failure(e.localizedMessage ?: "Google Sign-In failed")
     }
   }
 

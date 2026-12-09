@@ -1,5 +1,7 @@
 package com.nibrascode.araba.ui.voice
 
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -101,6 +103,7 @@ fun DriveVoiceScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
@@ -209,7 +212,7 @@ fun DriveVoiceScreen(
               if (hasPerm) {
                 viewModel.toggleSoundRecording()
               } else {
-                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                permissionDisclosure.request(PermissionPurpose.MICROPHONE, Manifest.permission.RECORD_AUDIO) { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
               }
             },
             onAnalyzeWithAi = viewModel::analyzeMeasuredEngineSound,

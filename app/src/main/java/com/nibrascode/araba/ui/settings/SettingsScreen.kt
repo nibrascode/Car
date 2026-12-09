@@ -1,5 +1,7 @@
 package com.nibrascode.araba.ui.settings
 
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
@@ -96,6 +98,7 @@ fun SettingsScreen(
   onNavigateBack: (() -> Unit)? = null,
 ) {
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
@@ -186,7 +189,7 @@ fun SettingsScreen(
       }
       pendingBtAction = null
     } else {
-      btPermissionLauncher.launch(perms)
+      permissionDisclosure.request(PermissionPurpose.BLUETOOTH, (perms).toList()) { btPermissionLauncher.launch(perms) }
     }
   }
 
@@ -528,7 +531,7 @@ fun SettingsScreen(
                   if (granted) {
                     onToggleNotifications(true)
                   } else {
-                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    permissionDisclosure.request(PermissionPurpose.NOTIFICATIONS, Manifest.permission.POST_NOTIFICATIONS) { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                   }
                 } else {
                   onToggleNotifications(enable)

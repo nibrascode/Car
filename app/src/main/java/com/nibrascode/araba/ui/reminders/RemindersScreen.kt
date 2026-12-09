@@ -1,5 +1,7 @@
 package com.nibrascode.araba.ui.reminders
 
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -81,6 +83,7 @@ fun RemindersScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   var showAddDialog by remember { mutableStateOf(false) }
 
@@ -174,7 +177,7 @@ fun RemindersScreen(
                   )
                   Spacer(modifier = Modifier.size(8.dp))
                   Button(
-                    onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    onClick = { permissionDisclosure.request(PermissionPurpose.NOTIFICATIONS, Manifest.permission.POST_NOTIFICATIONS) { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                   ) {
                     Text(strings.reminderPermissionBannerAction)

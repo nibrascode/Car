@@ -1,5 +1,8 @@
 package com.nibrascode.araba.ui.trips
 
+import com.nibrascode.araba.core.designsystem.LOCATION_PERMISSIONS
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,6 +103,7 @@ fun TripAndChecklistScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val liveTripState by viewModel.liveTripState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
 
@@ -249,12 +253,12 @@ fun TripAndChecklistScreen(
                   if (liveTripState.hasLocationPermission) {
                     viewModel.startLiveTrip(vehicle.id)
                   } else {
-                    locationPermissionLauncher.launch(
+                    permissionDisclosure.request(PermissionPurpose.LOCATION, LOCATION_PERMISSIONS) { locationPermissionLauncher.launch(
                       arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
                         Manifest.permission.ACCESS_COARSE_LOCATION,
                       ),
-                    )
+                    ) }
                   }
                 },
                 onPause = viewModel::pauseLiveTrip,

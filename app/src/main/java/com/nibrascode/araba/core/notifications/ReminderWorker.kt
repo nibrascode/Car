@@ -298,8 +298,14 @@ class ReminderCheckWorker @AssistedInject constructor(
         .setContentIntent(pendingIntent)
         .build()
 
-      runCatching {
+      val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+      if (!canPost) return
+      try {
         NotificationManagerCompat.from(context).notify(notificationId, notification)
+      } catch (e: SecurityException) {
+        // Permission revoked between the check and the call; reminders stay visible in-app.
       }
     }
   }

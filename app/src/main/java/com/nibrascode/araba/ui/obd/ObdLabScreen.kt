@@ -1,5 +1,7 @@
 package com.nibrascode.araba.ui.obd
 
+import com.nibrascode.araba.core.designsystem.PermissionPurpose
+import com.nibrascode.araba.core.designsystem.rememberPermissionDisclosure
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -96,6 +98,7 @@ fun ObdLabScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val strings = LocalAppStrings.current
+  val permissionDisclosure = rememberPermissionDisclosure()
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
@@ -249,7 +252,7 @@ fun ObdLabScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
               Button(
                 onClick = {
-                  if (hasPermissions) viewModel.scanDevices() else permissionLauncher.launch(requiredPermissions)
+                  if (hasPermissions) viewModel.scanDevices() else permissionDisclosure.request(PermissionPurpose.BLUETOOTH, (requiredPermissions).toList()) { permissionLauncher.launch(requiredPermissions) }
                 },
                 enabled = !uiState.isBusy,
                 modifier = Modifier
@@ -360,7 +363,7 @@ fun ObdLabScreen(
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Button(
-                  onClick = { permissionLauncher.launch(requiredPermissions) },
+                  onClick = { permissionDisclosure.request(PermissionPurpose.BLUETOOTH, (requiredPermissions).toList()) { permissionLauncher.launch(requiredPermissions) } },
                   modifier = Modifier.minimumInteractiveComponentSize().testTag("obd_grant_perm_btn"),
                 ) {
                   Text(strings.obdPermissionAction)
@@ -799,7 +802,7 @@ fun ObdLabScreen(
           items(uiState.devices, key = { it.address }) { dev ->
             CarCareSurfaceCard(
               onClick = {
-                if (hasPermissions) viewModel.connect(dev) else permissionLauncher.launch(requiredPermissions)
+                if (hasPermissions) viewModel.connect(dev) else permissionDisclosure.request(PermissionPurpose.BLUETOOTH, (requiredPermissions).toList()) { permissionLauncher.launch(requiredPermissions) }
               },
             ) {
               Row(
