@@ -39,6 +39,8 @@ interface PrivacyStrings {
   val aiNotConfigured: String
   val aiRateLimited: String
   val aiDataNotice: String
+  val notifChannelName: String
+  val notifChannelDesc: String
 }
 
 const val PRIVACY_POLICY_URL = "https://github.com/nibrascode/araba/blob/main/PRIVACY.md"
@@ -77,6 +79,8 @@ object PrivacyStringsEn : PrivacyStrings {
   override val aiNotConfigured = "The AI assistant is not configured in this build."
   override val aiRateLimited = "Too many AI requests. Please wait a moment and try again."
   override val aiDataNotice = "Your question, related vehicle data and any attached photo are sent to Google Gemini (via Firebase AI Logic) to generate the answer."
+  override val notifChannelName = "Nibras Araba reminders"
+  override val notifChannelDesc = "Maintenance, document expiry, parking timer and car-connect reminders"
 }
 
 object PrivacyStringsAz : PrivacyStrings {
@@ -113,6 +117,8 @@ object PrivacyStringsAz : PrivacyStrings {
   override val aiNotConfigured = "Bu versiyada AI köməkçi qurulmayıb."
   override val aiRateLimited = "Çox sayda AI sorğusu göndərildi. Bir az gözləyib yenidən cəhd edin."
   override val aiDataNotice = "Cavab hazırlamaq üçün sualınız, əlaqəli avtomobil məlumatları və əlavə etdiyiniz şəkil Google Gemini-yə (Firebase AI Logic vasitəsilə) göndərilir."
+  override val notifChannelName = "Nibras Araba xatırlatmaları"
+  override val notifChannelDesc = "Texniki xidmət, sənəd müddəti, parkinq taymeri və avtomobilə qoşulma xatırlatmaları"
 }
 
 object PrivacyStringsTr : PrivacyStrings {
@@ -149,6 +155,8 @@ object PrivacyStringsTr : PrivacyStrings {
   override val aiNotConfigured = "Bu sürümde AI asistanı yapılandırılmamış."
   override val aiRateLimited = "Çok fazla AI isteği gönderildi. Lütfen biraz bekleyip tekrar deneyin."
   override val aiDataNotice = "Yanıt oluşturmak için sorunuz, ilgili araç verileri ve eklediğiniz fotoğraf Google Gemini'ye (Firebase AI Logic üzerinden) gönderilir."
+  override val notifChannelName = "Nibras Araba hatırlatıcıları"
+  override val notifChannelDesc = "Bakım, belge süresi, park zamanlayıcısı ve araca bağlanma hatırlatıcıları"
 }
 
 object PrivacyStringsRu : PrivacyStrings {
@@ -185,6 +193,8 @@ object PrivacyStringsRu : PrivacyStrings {
   override val aiNotConfigured = "ИИ-ассистент в этой сборке не настроен."
   override val aiRateLimited = "Слишком много запросов к ИИ. Подождите немного и попробуйте снова."
   override val aiDataNotice = "Для ответа ваш вопрос, связанные данные автомобиля и прикреплённое фото отправляются в Google Gemini (через Firebase AI Logic)."
+  override val notifChannelName = "Напоминания Nibras Araba"
+  override val notifChannelDesc = "Напоминания о ТО, сроках документов, таймере парковки и подключении к автомобилю"
 }
 
 object PrivacyStringsAr : PrivacyStrings {
@@ -221,4 +231,6 @@ object PrivacyStringsAr : PrivacyStrings {
   override val aiNotConfigured = "المساعد الذكي غير مهيأ في هذا الإصدار."
   override val aiRateLimited = "طلبات كثيرة إلى المساعد الذكي. انتظر قليلاً ثم حاول مجدداً."
   override val aiDataNotice = "لإنشاء الإجابة يُرسل سؤالك وبيانات المركبة المتعلقة به وأي صورة ترفقها إلى Google Gemini (عبر Firebase AI Logic)."
+  override val notifChannelName = "تذكيرات Nibras Araba"
+  override val notifChannelDesc = "تذكيرات الصيانة وانتهاء المستندات ومؤقت الوقوف والاتصال بالسيارة"
 }

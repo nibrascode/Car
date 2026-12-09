@@ -26,7 +26,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -171,7 +171,7 @@ fun FinesAndClaimsScreen(
                   language = preferences.language,
                   numeralStyle = preferences.numeralStyle,
                 ),
-                icon = Icons.Default.ReceiptLong,
+                icon = Icons.AutoMirrored.Filled.ReceiptLong,
                 accentColor = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f),
               )

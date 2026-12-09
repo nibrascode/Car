@@ -1,6 +1,7 @@
 package com.nibrascode.araba.core.notifications
 
 import android.Manifest
+import com.nibrascode.araba.core.model.AppLanguage
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -259,12 +260,14 @@ class ReminderCheckWorker @AssistedInject constructor(
     fun ensureNotificationChannel(context: Context, languageCode: String? = null) {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val language = AppLanguage.entries.firstOrNull { it.code == languageCode } ?: AppLanguage.ENGLISH
+        val privacyStrings = stringsForLanguage(language).privacy
         val channel = NotificationChannel(
           CHANNEL_ID,
-          "Nibras Araba reminders",
+          privacyStrings.notifChannelName,
           NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-          description = "Document expiry and maintenance schedule reminders ($languageCode)"
+          description = privacyStrings.notifChannelDesc
         }
         manager.createNotificationChannel(channel)
       }

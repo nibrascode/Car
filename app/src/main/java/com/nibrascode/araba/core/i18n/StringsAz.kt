@@ -752,7 +752,7 @@ object StringsAz : AppStrings {
   override val finesTypeTrafficFine = "Yol Cəriməsi"
   override val finesTypeTollFee = "Yol / Keçid Haqqı"
   override val finesTypeInsuranceClaim = "Sığorta Tələbi"
-  override val finesStatusLabel = "Status"
+  override val finesStatusLabel = "Vəziyyət"
   override val finesStatusUnpaid = "Ödənilməyib"
   override val finesStatusPaid = "Ödənilib"
   override val finesStatusDisputed = "Etiraz Edilib"
