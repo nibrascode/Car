@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
+import com.nibrascode.araba.core.firebase.FirebaseAvailability
+import com.nibrascode.araba.core.firebase.FirebaseNotConfiguredException
+import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,9 +39,16 @@ sealed interface SharedLogsStreamState {
 
 @Singleton
 class SharedGarageRepository @Inject constructor(
-  private val firestore: FirebaseFirestore,
-  private val auth: FirebaseAuth,
+  private val firestoreProvider: Lazy<FirebaseFirestore>,
+  private val authProvider: Lazy<FirebaseAuth>,
+  private val availability: FirebaseAvailability,
 ) {
+
+  private val firestore: FirebaseFirestore
+    get() = if (availability.isConfigured) firestoreProvider.get() else throw FirebaseNotConfiguredException("Shared garage is not configured")
+
+  private val auth: FirebaseAuth
+    get() = if (availability.isConfigured) authProvider.get() else throw FirebaseNotConfiguredException("Shared garage is not configured")
 
   private fun requireUserId(): String =
     auth.currentUser?.uid?.takeIf { it.isNotBlank() }
@@ -52,7 +62,7 @@ class SharedGarageRepository @Inject constructor(
   }
 
   fun observeMyGarages(uid: String): Flow<SharedGaragesStreamState> = flow {
-    if (uid.isBlank() || auth.currentUser?.uid != uid) {
+    if (!availability.isConfigured || uid.isBlank() || auth.currentUser?.uid != uid) {
       emit(SharedGaragesStreamState.Ready(emptyList()))
       return@flow
     }
@@ -78,6 +88,10 @@ class SharedGarageRepository @Inject constructor(
   }
 
   fun observeGarageLogs(garageId: String, uid: String): Flow<SharedLogsStreamState> = flow {
+    if (!availability.isConfigured) {
+      emit(SharedLogsStreamState.Ready(emptyList()))
+      return@flow
+    }
     if (garageId.isBlank() || uid.isBlank() || auth.currentUser?.uid != uid) {
       emit(SharedLogsStreamState.Ready(emptyList()))
       return@flow
@@ -178,6 +192,7 @@ class SharedGarageRepository @Inject constructor(
   }
 
   suspend fun syncLogMembership(garage: SharedGarageDoc, logs: List<SharedLogDoc>) {
+    if (!availability.isConfigured) return
     val uid = auth.currentUser?.uid ?: return
     if (uid !in garage.memberUids) return
     val targetSet = garage.memberUids.toSet()

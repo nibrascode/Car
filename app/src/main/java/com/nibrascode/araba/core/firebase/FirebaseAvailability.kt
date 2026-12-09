@@ -25,3 +25,6 @@ fun isFirebaseConfigured(context: Context): Boolean = try {
   Log.w("Firebase", "Firebase is not configured: ${e.message}")
   false
 }
+
+/** Thrown when a cloud/AI feature is used in a build without Firebase configuration. */
+class FirebaseNotConfiguredException(message: String) : IllegalStateException(message)

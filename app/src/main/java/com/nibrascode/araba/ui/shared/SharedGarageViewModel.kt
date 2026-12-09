@@ -51,6 +51,9 @@ class SharedGarageViewModel @Inject constructor(
   private val _actionStatus = MutableStateFlow<SharedGarageActionStatus>(SharedGarageActionStatus.Idle)
   val actionStatus: StateFlow<SharedGarageActionStatus> = _actionStatus.asStateFlow()
 
+  /** False when the build has no google-services.json. */
+  val isCloudConfigured: Boolean get() = firestoreSyncRepository.isCloudConfigured
+
   val authUser: StateFlow<FirebaseUser?> = firestoreSyncRepository.observeAuthState()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

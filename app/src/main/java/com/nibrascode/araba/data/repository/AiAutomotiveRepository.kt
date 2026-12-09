@@ -2,6 +2,9 @@ package com.nibrascode.araba.data.repository
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.nibrascode.araba.BuildConfig
+import com.nibrascode.araba.core.firebase.FirebaseAvailability
+import com.nibrascode.araba.core.i18n.LocalizedStringsProvider
 import com.nibrascode.araba.core.model.AppLanguage
 import com.nibrascode.araba.core.model.FuelAnalyticsSummary
 import com.nibrascode.araba.core.model.MaintenanceSchedule
@@ -40,7 +43,27 @@ private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
 @Singleton
-class AiAutomotiveRepository @Inject constructor() {
+class AiAutomotiveRepository @Inject constructor(
+  private val firebaseAvailability: FirebaseAvailability,
+  private val rateLimiter: AiRateLimiter,
+  private val localizedStrings: LocalizedStringsProvider,
+) {
+
+  /** Model ids are configurable via gradle properties araba.ai.primaryModel / araba.ai.fallbackModel. */
+  private val primaryModelName = BuildConfig.AI_PRIMARY_MODEL
+  private val fallbackModelName = BuildConfig.AI_FALLBACK_MODEL
+
+  val isConfigured: Boolean get() = firebaseAvailability.isConfigured
+
+  /** Fails fast with a localized message when AI is not configured or the user is rate limited. */
+  private suspend fun ensureAiAvailable() {
+    if (!firebaseAvailability.isConfigured) {
+      throw AiUnavailableException(localizedStrings.current().privacy.aiNotConfigured)
+    }
+    if (!rateLimiter.tryAcquire()) {
+      throw AiUnavailableException(localizedStrings.current().privacy.aiRateLimited)
+    }
+  }
 
   private fun createModel(modelName: String, level: ThinkingLevel): GenerativeModel =
     Firebase.ai.generativeModel(
@@ -53,8 +76,8 @@ class AiAutomotiveRepository @Inject constructor() {
       systemInstruction = AiPromptAndSchemaSupport.buildSystemInstruction(),
     )
 
-  private val primaryModel by lazy { createModel("gemini-4-hydrogen", ThinkingLevel.LOW) }
-  private val fallbackModel by lazy { createModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL) }
+  private val primaryModel by lazy { createModel(primaryModelName, ThinkingLevel.LOW) }
+  private val fallbackModel by lazy { createModel(fallbackModelName, ThinkingLevel.MINIMAL) }
 
   private fun createStructuredModel(modelName: String, level: ThinkingLevel, schema: Schema): GenerativeModel =
     Firebase.ai.generativeModel(
@@ -70,34 +93,35 @@ class AiAutomotiveRepository @Inject constructor() {
     )
 
   private val primaryDashLightModel by lazy {
-    createStructuredModel("gemini-4-hydrogen", ThinkingLevel.LOW, AiPromptAndSchemaSupport.dashLightSchema)
+    createStructuredModel(primaryModelName, ThinkingLevel.LOW, AiPromptAndSchemaSupport.dashLightSchema)
   }
   private val fallbackDashLightModel by lazy {
-    createStructuredModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.dashLightSchema)
+    createStructuredModel(fallbackModelName, ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.dashLightSchema)
   }
   private val primaryDamageModel by lazy {
-    createStructuredModel("gemini-4-hydrogen", ThinkingLevel.LOW, AiPromptAndSchemaSupport.damageSchema)
+    createStructuredModel(primaryModelName, ThinkingLevel.LOW, AiPromptAndSchemaSupport.damageSchema)
   }
   private val fallbackDamageModel by lazy {
-    createStructuredModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.damageSchema)
+    createStructuredModel(fallbackModelName, ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.damageSchema)
   }
   private val primaryReceiptModel by lazy {
-    createStructuredModel("gemini-4-hydrogen", ThinkingLevel.LOW, AiPromptAndSchemaSupport.receiptSchema)
+    createStructuredModel(primaryModelName, ThinkingLevel.LOW, AiPromptAndSchemaSupport.receiptSchema)
   }
   private val fallbackReceiptModel by lazy {
-    createStructuredModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.receiptSchema)
+    createStructuredModel(fallbackModelName, ThinkingLevel.MINIMAL, AiPromptAndSchemaSupport.receiptSchema)
   }
 
   private suspend fun <T> runWithFallback(block: suspend (GenerativeModel) -> T): T =
-    runWithFallback(primaryModel, fallbackModel, block)
+    runWithFallback({ primaryModel }, { fallbackModel }, block)
 
   private suspend fun <T> runWithFallback(
-    primary: GenerativeModel,
-    fallback: GenerativeModel,
+    primary: () -> GenerativeModel,
+    fallback: () -> GenerativeModel,
     block: suspend (GenerativeModel) -> T,
   ): T {
+    ensureAiAvailable()
     try {
-      return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+      return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary()) }
     } catch (e: TimeoutCancellationException) {
       currentCoroutineContext().ensureActive()
       Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
@@ -107,7 +131,7 @@ class AiAutomotiveRepository @Inject constructor() {
       if (!AiPromptAndSchemaSupport.isTransientAiFailure(e)) throw e
       Log.w(TAG, "Primary model hit transient error; falling back", e)
     }
-    return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+    return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback()) }
   }
 
   private suspend fun FlowCollector<String>.streamTextPrompt(
@@ -170,7 +194,7 @@ class AiAutomotiveRepository @Inject constructor() {
       image(scaled)
       text(promptText)
     }
-    val jsonStr = runWithFallback(primaryDashLightModel, fallbackDashLightModel) { model ->
+    val jsonStr = runWithFallback({ primaryDashLightModel }, { fallbackDashLightModel }) { model ->
       val buffer = StringBuilder()
       model.generateContentStream(payload).collect { chunk -> buffer.append(chunk.text.orEmpty()) }
       buffer.toString()
@@ -202,7 +226,7 @@ class AiAutomotiveRepository @Inject constructor() {
       image(scaled)
       text(promptText)
     }
-    val jsonStr = runWithFallback(primaryDamageModel, fallbackDamageModel) { model ->
+    val jsonStr = runWithFallback({ primaryDamageModel }, { fallbackDamageModel }) { model ->
       val buffer = StringBuilder()
       model.generateContentStream(payload).collect { chunk -> buffer.append(chunk.text.orEmpty()) }
       buffer.toString()
@@ -422,7 +446,7 @@ class AiAutomotiveRepository @Inject constructor() {
         "Read this fuel/gas station receipt (could be Azerbaijani, Turkish, Russian, Arabic, or English). Extract exact totalAmount paid, fuel volume in liters, pricePerLiter, stationName, and odometerKm if present. Output null for any field not visible. User language: ${language.nativeName}.",
       )
     }
-    val jsonStr = runWithFallback(primaryReceiptModel, fallbackReceiptModel) { model ->
+    val jsonStr = runWithFallback({ primaryReceiptModel }, { fallbackReceiptModel }) { model ->
       val buffer = StringBuilder()
       model.generateContentStream(payload).collect { chunk -> buffer.append(chunk.text.orEmpty()) }
       buffer.toString()

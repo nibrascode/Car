@@ -38,7 +38,7 @@ interface PrivacyStrings {
   val cloudNotConfigured: String
   val aiNotConfigured: String
   val aiRateLimited: String
-  val aiDisclaimer: String
+  val aiDataNotice: String
 }
 
 const val PRIVACY_POLICY_URL = "https://github.com/nibrascode/araba/blob/main/PRIVACY.md"
@@ -76,7 +76,7 @@ object PrivacyStringsEn : PrivacyStrings {
   override val cloudNotConfigured = "Cloud features are not configured in this build. All local features keep working."
   override val aiNotConfigured = "The AI assistant is not configured in this build."
   override val aiRateLimited = "Too many AI requests. Please wait a moment and try again."
-  override val aiDisclaimer = "AI answers can be wrong. Always confirm with a qualified mechanic and your vehicle's manual before acting, especially on brakes, steering, tyres or warning lights."
+  override val aiDataNotice = "Your question, related vehicle data and any attached photo are sent to Google Gemini (via Firebase AI Logic) to generate the answer."
 }
 
 object PrivacyStringsAz : PrivacyStrings {
@@ -112,7 +112,7 @@ object PrivacyStringsAz : PrivacyStrings {
   override val cloudNotConfigured = "Bu versiyada bulud funksiyaları qurulmayıb. Bütün yerli funksiyalar işləməyə davam edir."
   override val aiNotConfigured = "Bu versiyada AI köməkçi qurulmayıb."
   override val aiRateLimited = "Çox sayda AI sorğusu göndərildi. Bir az gözləyib yenidən cəhd edin."
-  override val aiDisclaimer = "AI cavabları səhv ola bilər. Xüsusilə əyləc, sükan, təkər və xəbərdarlıq lampaları ilə bağlı addım atmazdan əvvəl ixtisaslı ustaya və avtomobilin təlimatına müraciət edin."
+  override val aiDataNotice = "Cavab hazırlamaq üçün sualınız, əlaqəli avtomobil məlumatları və əlavə etdiyiniz şəkil Google Gemini-yə (Firebase AI Logic vasitəsilə) göndərilir."
 }
 
 object PrivacyStringsTr : PrivacyStrings {
@@ -148,7 +148,7 @@ object PrivacyStringsTr : PrivacyStrings {
   override val cloudNotConfigured = "Bu sürümde bulut özellikleri yapılandırılmamış. Tüm yerel özellikler çalışmaya devam eder."
   override val aiNotConfigured = "Bu sürümde AI asistanı yapılandırılmamış."
   override val aiRateLimited = "Çok fazla AI isteği gönderildi. Lütfen biraz bekleyip tekrar deneyin."
-  override val aiDisclaimer = "AI yanıtları hatalı olabilir. Özellikle fren, direksiyon, lastik ve uyarı lambalarıyla ilgili işlem yapmadan önce yetkili bir ustaya ve araç kılavuzuna danışın."
+  override val aiDataNotice = "Yanıt oluşturmak için sorunuz, ilgili araç verileri ve eklediğiniz fotoğraf Google Gemini'ye (Firebase AI Logic üzerinden) gönderilir."
 }
 
 object PrivacyStringsRu : PrivacyStrings {
@@ -184,7 +184,7 @@ object PrivacyStringsRu : PrivacyStrings {
   override val cloudNotConfigured = "Облачные функции в этой сборке не настроены. Все локальные функции продолжают работать."
   override val aiNotConfigured = "ИИ-ассистент в этой сборке не настроен."
   override val aiRateLimited = "Слишком много запросов к ИИ. Подождите немного и попробуйте снова."
-  override val aiDisclaimer = "Ответы ИИ могут быть ошибочными. Прежде чем что-то делать, особенно с тормозами, рулевым управлением, шинами или контрольными лампами, проконсультируйтесь с квалифицированным механиком и руководством к автомобилю."
+  override val aiDataNotice = "Для ответа ваш вопрос, связанные данные автомобиля и прикреплённое фото отправляются в Google Gemini (через Firebase AI Logic)."
 }
 
 object PrivacyStringsAr : PrivacyStrings {
@@ -220,5 +220,5 @@ object PrivacyStringsAr : PrivacyStrings {
   override val cloudNotConfigured = "الميزات السحابية غير مهيأة في هذا الإصدار. تستمر جميع الميزات المحلية في العمل."
   override val aiNotConfigured = "المساعد الذكي غير مهيأ في هذا الإصدار."
   override val aiRateLimited = "طلبات كثيرة إلى المساعد الذكي. انتظر قليلاً ثم حاول مجدداً."
-  override val aiDisclaimer = "قد تكون إجابات الذكاء الاصطناعي خاطئة. استشر ميكانيكياً مؤهلاً ودليل سيارتك قبل أي إجراء، خاصة ما يتعلق بالمكابح والتوجيه والإطارات ولمبات التحذير."
+  override val aiDataNotice = "لإنشاء الإجابة يُرسل سؤالك وبيانات المركبة المتعلقة به وأي صورة ترفقها إلى Google Gemini (عبر Firebase AI Logic)."
 }

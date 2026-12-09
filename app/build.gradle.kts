@@ -55,6 +55,13 @@ android {
     versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Gemini model ids used through Firebase AI Logic. Override in gradle.properties or with
+    // -Paraba.ai.primaryModel=... when Google retires a model.
+    val aiPrimaryModel = providers.gradleProperty("araba.ai.primaryModel").getOrElse("gemini-4-hydrogen")
+    val aiFallbackModel = providers.gradleProperty("araba.ai.fallbackModel").getOrElse("gemini-3.5-flash-lite")
+    buildConfigField("String", "AI_PRIMARY_MODEL", "\"$aiPrimaryModel\"")
+    buildConfigField("String", "AI_FALLBACK_MODEL", "\"$aiFallbackModel\"")
   }
 
   // Release signing is optional. Provide either a keystore.properties file in the project root
@@ -140,8 +147,8 @@ dependencies {
   // Unused in Stage 1 - uncomment when needed in later stages:
   // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
+  implementation(libs.firebase.appcheck.playintegrity)
+  debugImplementation(libs.firebase.appcheck.debug)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)

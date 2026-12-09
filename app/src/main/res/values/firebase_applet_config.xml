@@ -1,5 +1,6 @@
-<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Firestore database id. "(default)" uses the project's default database; change it only if
+         you created a named database in the Firebase console. -->
     <string name="firestore_database_id" translatable="false">(default)</string>
-    <string name="recaptcha_site_key" translatable="false">6LeFlz4uAAAAACR-0gU06ilZp4N0BTOdsPQm3A4S</string>
 </resources>

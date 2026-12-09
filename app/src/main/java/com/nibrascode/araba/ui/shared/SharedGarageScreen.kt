@@ -263,9 +263,17 @@ fun SharedGarageScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
+              if (!viewModel.isCloudConfigured) {
+                Text(
+                  text = strings.privacy.cloudNotConfigured,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.testTag("cloud_not_configured_notice"),
+                )
+              }
               Button(
                 onClick = { viewModel.signInWithGoogle(context) },
-                enabled = actionStatus != SharedGarageActionStatus.Busy,
+                enabled = viewModel.isCloudConfigured && (actionStatus != SharedGarageActionStatus.Busy),
                 modifier = Modifier
                   .fillMaxWidth()
                   .minimumInteractiveComponentSize()

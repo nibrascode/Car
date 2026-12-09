@@ -33,7 +33,10 @@ import com.nibrascode.araba.core.database.VehicleDocumentEntity
 import com.nibrascode.araba.core.database.VehicleEntity
 import com.nibrascode.araba.core.database.VehicleTechSpecEntity
 import com.nibrascode.araba.core.database.WorkshopEntity
+import com.nibrascode.araba.core.firebase.FirebaseAvailability
+import com.nibrascode.araba.core.firebase.FirebaseNotConfiguredException
 import com.nibrascode.araba.core.firebase.SyncedRecordDoc
+import com.nibrascode.araba.core.i18n.LocalizedStringsProvider
 import com.nibrascode.araba.core.firebase.SyncedVehicleDoc
 import com.nibrascode.araba.core.firebase.UserSyncProfileDoc
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -62,6 +65,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -98,17 +102,35 @@ data class CloudSyncTransferResult(
 
 @Singleton
 class FirestoreSyncRepository @Inject constructor(
-  private val firestore: FirebaseFirestore,
-  private val auth: FirebaseAuth,
+  private val firestoreProvider: Lazy<FirebaseFirestore>,
+  private val authProvider: Lazy<FirebaseAuth>,
   private val database: CarCareDatabase,
+  private val availability: FirebaseAvailability,
+  private val localizedStrings: LocalizedStringsProvider,
 ) {
+
+  /** False when the build has no google-services.json; cloud features then report "not configured". */
+  val isCloudConfigured: Boolean get() = availability.isConfigured
+
+  private val firestore: FirebaseFirestore
+    get() = if (availability.isConfigured) firestoreProvider.get() else throw FirebaseNotConfiguredException("Cloud sync is not configured")
+
+  private val auth: FirebaseAuth
+    get() = if (availability.isConfigured) authProvider.get() else throw FirebaseNotConfiguredException("Cloud sign-in is not configured")
+
+  private suspend fun notConfiguredMessage(): String = localizedStrings.current().privacy.cloudNotConfigured
 
   private fun requireUserId(): String {
     return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
       ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
   }
 
-  fun observeAuthState(): Flow<FirebaseUser?> = callbackFlow {
+  fun observeAuthState(): Flow<FirebaseUser?> {
+    if (!availability.isConfigured) return flowOf(null)
+    return authStateFlow()
+  }
+
+  private fun authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     trySend(auth.currentUser)
     val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
       trySend(firebaseAuth.currentUser)
@@ -118,7 +140,7 @@ class FirestoreSyncRepository @Inject constructor(
   }
 
   fun observeCloudSyncSummary(uid: String): Flow<CloudSyncSummaryState> = flow {
-    if (uid.isBlank() || auth.currentUser?.uid != uid) {
+    if (!availability.isConfigured || uid.isBlank() || auth.currentUser?.uid != uid) {
       emit(CloudSyncSummaryState.SignedOut)
       return@flow
     }
@@ -197,6 +219,7 @@ class FirestoreSyncRepository @Inject constructor(
   }
 
   suspend fun signInWithGoogle(context: Context): GoogleSignInOutcome {
+    if (!availability.isConfigured) return GoogleSignInOutcome.Failure(notConfiguredMessage())
     return when (val token = requestGoogleIdToken(context)) {
       GoogleIdTokenResult.Cancelled -> GoogleSignInOutcome.Cancelled
       is GoogleIdTokenResult.Failure -> GoogleSignInOutcome.Failure(token.message)
@@ -218,6 +241,7 @@ class FirestoreSyncRepository @Inject constructor(
   }
 
   suspend fun signOut(context: Context) {
+    if (!availability.isConfigured) return
     withContext(NonCancellable) {
       try {
         CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
@@ -255,6 +279,7 @@ class FirestoreSyncRepository @Inject constructor(
   }
 
   suspend fun pushToCloud(): Result<CloudSyncTransferResult> {
+    if (!availability.isConfigured) return Result.failure(FirebaseNotConfiguredException(notConfiguredMessage()))
     var activePath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
     return try {
       val uid = requireUserId()
@@ -877,6 +902,7 @@ class FirestoreSyncRepository @Inject constructor(
   }
 
   suspend fun pullFromCloud(): Result<CloudSyncTransferResult> {
+    if (!availability.isConfigured) return Result.failure(FirebaseNotConfiguredException(notConfiguredMessage()))
     var activePath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
     return try {
       val uid = requireUserId()

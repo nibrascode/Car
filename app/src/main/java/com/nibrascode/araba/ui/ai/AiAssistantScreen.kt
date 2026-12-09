@@ -124,6 +124,21 @@ fun AiAssistantScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
+                  Spacer(modifier = Modifier.height(4.dp))
+                  Text(
+                    text = strings.privacy.aiDataNotice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  if (!viewModel.isAiConfigured) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                      text = strings.privacy.aiNotConfigured,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.error,
+                      modifier = Modifier.testTag("ai_not_configured_notice"),
+                    )
+                  }
                 }
               }
             }

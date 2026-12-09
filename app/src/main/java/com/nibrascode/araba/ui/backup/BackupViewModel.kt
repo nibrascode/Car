@@ -57,6 +57,9 @@ class BackupViewModel @Inject constructor(
   private val _localCounts = MutableStateFlow(0 to 0)
   val localCounts: StateFlow<Pair<Int, Int>> = _localCounts.asStateFlow()
 
+  /** False when the build has no google-services.json. */
+  val isCloudConfigured: Boolean get() = firestoreSyncRepository.isCloudConfigured
+
   val authUser: StateFlow<FirebaseUser?> = firestoreSyncRepository.observeAuthState()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

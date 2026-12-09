@@ -86,6 +86,9 @@ class AiAssistantViewModel @Inject constructor(
   private val aiRepository: AiAutomotiveRepository,
 ) : ViewModel() {
 
+  /** False when the build has no Firebase configuration; the screen then explains why AI is off. */
+  val isAiConfigured: Boolean get() = aiRepository.isConfigured
+
   private val session = MutableStateFlow(AiSessionState())
 
   private val vehicleContextFlow = combine(
