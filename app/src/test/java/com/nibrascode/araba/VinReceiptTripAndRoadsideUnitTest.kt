@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class Stage7FeaturesUnitTest {
+class VinReceiptTripAndRoadsideUnitTest {
 
   @Test
   fun `vin parser extracts valid 17-char vin and decodes wmi and model year`() {

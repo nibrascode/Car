@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class Stage8RobolectricTest {
+class BackupCompatibilityRobolectricTest {
 
   private lateinit var context: Context
   private lateinit var database: CarCareDatabase

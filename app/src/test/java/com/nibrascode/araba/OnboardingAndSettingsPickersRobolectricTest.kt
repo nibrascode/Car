@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class Stage1UiRobolectricTest {
+class OnboardingAndSettingsPickersRobolectricTest {
 
   @get:Rule
   val composeTestRule = createComposeRule()

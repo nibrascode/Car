@@ -22,7 +22,7 @@ import org.junit.Test
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-class Stage9FeaturesUnitTest {
+class BudgetAndVehicleComparisonUnitTest {
 
   @Test
   fun `budget evaluator distinguishes approaching 80 percent and exceeded 100 percent`() {

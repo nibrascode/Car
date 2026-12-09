@@ -35,7 +35,7 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-class Stage22StrengtheningUnitTest {
+class ParserAndCalculatorEdgeCasesUnitTest {
 
   private val now = 1_790_000_000_000L
   private val dayMs = TimeUnit.DAYS.toMillis(1)

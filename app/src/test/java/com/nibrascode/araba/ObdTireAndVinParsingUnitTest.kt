@@ -23,7 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class Stage16FeaturesUnitTest {
+class ObdTireAndVinParsingUnitTest {
 
   @Test
   fun obdBluetoothManager_parsesExtendedTelemetryAndCanMode03Dtcs() {

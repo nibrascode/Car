@@ -31,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class Stage11FeaturesUnitTest {
+class PaceVoiceCatalogAndAdvisoryUnitTest {
 
   private val now = 1_750_000_000_000L
 

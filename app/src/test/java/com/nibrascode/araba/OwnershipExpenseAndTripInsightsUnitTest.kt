@@ -23,7 +23,7 @@ import org.junit.Test
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-class Stage19FeaturesUnitTest {
+class OwnershipExpenseAndTripInsightsUnitTest {
 
   @Test
   fun ownershipCostInsight_computes12MonthRepairsAndProjectedCostPerKm() {

@@ -2,6 +2,7 @@ package com.nibrascode.araba.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.nibrascode.araba.R
 import com.nibrascode.araba.core.database.CarCareDatabase
 import com.nibrascode.araba.core.database.ChecklistDao
 import com.nibrascode.araba.core.database.DocumentDao
@@ -126,12 +127,7 @@ object DatabaseModule {
   fun provideFirebaseFirestore(
     @ApplicationContext context: Context,
   ): FirebaseFirestore {
-    val resId = context.resources.getIdentifier("firestore_database_id", "string", context.packageName)
-    val databaseId = if (resId != 0) {
-      context.getString(resId)
-    } else {
-      "(default)"
-    }
+    val databaseId = context.getString(R.string.firestore_database_id).ifBlank { "(default)" }
     return FirebaseFirestore.getInstance(databaseId)
   }
 

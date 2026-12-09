@@ -18,7 +18,7 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-class Stage14FeaturesUnitTest {
+class VisualAtlasInspectionAndEngineSoundUnitTest {
 
   @Test
   fun visualAtlas_containsAllCategoriesThresholdsAndLocalizedContent() {

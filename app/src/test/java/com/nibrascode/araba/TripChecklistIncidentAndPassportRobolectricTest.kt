@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class Stage7RobolectricTest {
+class TripChecklistIncidentAndPassportRobolectricTest {
 
   private lateinit var context: Context
   private lateinit var database: CarCareDatabase

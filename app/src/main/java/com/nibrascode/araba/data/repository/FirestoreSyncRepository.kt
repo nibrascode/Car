@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.room.withTransaction
 import com.nibrascode.araba.R
 import com.nibrascode.araba.core.database.CarCareDatabase
@@ -212,6 +213,9 @@ class FirestoreSyncRepository @Inject constructor(
     } catch (e: GetCredentialCancellationException) {
       Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
       GoogleIdTokenResult.Cancelled
+    } catch (e: NoCredentialException) {
+      Log.w("Auth", "No Google account available for sign-in", e)
+      GoogleIdTokenResult.Failure("No Google account found on this device. Add one in Android Settings › Accounts.")
     } catch (e: Exception) {
       Log.e("Auth", "Google Sign-In failed", e)
       GoogleIdTokenResult.Failure(e.localizedMessage ?: "Google Sign-In failed")

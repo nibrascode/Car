@@ -15,7 +15,7 @@ import org.junit.Test
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-class Stage20FeaturesUnitTest {
+class TireRotationAndCarModePrefsUnitTest {
 
   @Test
   fun tireRotationPlanner_detectsFreshDueSoonAndOverdue() {

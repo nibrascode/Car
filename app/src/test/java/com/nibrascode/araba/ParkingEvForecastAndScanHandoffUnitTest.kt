@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class Stage8FeaturesUnitTest {
+class ParkingEvForecastAndScanHandoffUnitTest {
 
   @Test
   fun `parking geo math computes accurate haversine distance, bearings, and arrow wraparound`() {

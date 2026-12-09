@@ -13,10 +13,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class Stage21HardeningUnitTest {
+class LanguageCompletenessAndObdRobustnessUnitTest {
 
   @Test
-  fun allLanguagesProvideCompleteCoreAndStage21Strings() {
+  fun allLanguagesProvideCompleteCoreAndFeatureStrings() {
     AppLanguage.entries.forEach { lang ->
       val s = stringsForLanguage(lang)
       assertTrue("${lang.code} fuelTitle blank", s.fuelTitle.isNotBlank())

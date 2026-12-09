@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class Stage10FeaturesUnitTest {
+class WorkshopWarrantyAndFinesUnitTest {
 
   private val json = Json { ignoreUnknownKeys = true }
 

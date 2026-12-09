@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class Stage17MaxFeaturesUnitTest {
+class HealthFuelReceiptAndVoiceUnitTest {
 
   private val now = 1_780_000_000_000L
 
